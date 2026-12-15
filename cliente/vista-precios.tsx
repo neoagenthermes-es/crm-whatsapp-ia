@@ -8,7 +8,7 @@ import { BOTON, BOTON_PRINCIPAL, ENTRADA } from "./configuracion/controles";
 
 // Precios y productos, pensado para el móvil: se hace una foto a la pizarra o a la etiqueta, el asistente
 // lee los productos y la clienta solo los revisa y guarda. También se puede añadir o cambiar uno a mano, y
-// marcar «hoy no hay» con un toque. Lo que se guarda aquí es lo que el asistente de WhatsApp dice.
+// marcar «hoy no hay» con un toque. El precio viaja en euros («2,50»); el servidor lo guarda en céntimos. Lo que se guarda aquí es lo que el asistente de WhatsApp dice.
 
 interface Borrador {
   clave: string;
@@ -146,7 +146,7 @@ export function VistaPrecios() {
     }
     setGuardando(true);
     const existentes = new Map((productos ?? []).map((p) => [p.id, p]));
-    const cuerpo = elegidos.map((b) => ({ id: b.id ?? undefined, nombre: b.nombre, precio: centimosDe(b.precio), unidad: b.unidad, disponible: b.id ? (existentes.get(b.id)?.disponible ?? true) : true }));
+    const cuerpo = elegidos.map((b) => ({ id: b.id ?? undefined, nombre: b.nombre, precio: b.precio, unidad: b.unidad, disponible: b.id ? (existentes.get(b.id)?.disponible ?? true) : true }));
     const r = await pedir<RespuestaLista>("/api/productos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productos: cuerpo }) });
     setGuardando(false);
     if (!r.ok) {
@@ -159,7 +159,7 @@ export function VistaPrecios() {
   };
 
   const cambiarDisponible = async (p: Producto) => {
-    const r = await pedir<RespuestaLista>("/api/productos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productos: [{ ...p, disponible: !p.disponible }] }) });
+    const r = await pedir<RespuestaLista>("/api/productos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productos: [{ id: p.id, disponible: !p.disponible }] }) });
     if (r.ok) setProductos(r.productos);
     else confirmar(r.error, { tono: "error" });
   };

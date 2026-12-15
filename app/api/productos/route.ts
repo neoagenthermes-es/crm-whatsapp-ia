@@ -1,9 +1,9 @@
-import { borrarProducto, guardarProductos, leerProductos } from "@/lib/bd";
+import { borrarProducto, cambiarDisponibilidad, guardarProductos, leerProductos } from "@/lib/bd";
 import { logError } from "@/lib/log";
 import { LIMITES_PRODUCTOS, normalizarProducto } from "@/lib/productos";
 
 // La lista de productos y precios de la tienda. GET la lee; PUT guarda (crea o actualiza) los que le lleguen;
-// DELETE ?id= borra uno. Los precios van en céntimos.
+// DELETE ?id= borra uno. Al enviar, el precio va en euros («2,50» o 2.5); se guarda y se devuelve en céntimos.
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,17 @@ export async function PUT(request: Request) {
   const cuerpo = (await request.json().catch(() => null)) as { productos?: unknown } | null;
   if (!Array.isArray(cuerpo?.productos) || cuerpo.productos.length === 0 || cuerpo.productos.length > 100) {
     return fallo(400, "No se ha entendido la lista de productos");
+  }
+  // Solo {id, disponible}: cambia «hay / no hay» sin tocar nombre ni precio (no pisa lo que otro haya cambiado).
+  const soloDisponible = cuerpo.productos.length === 1 ? (cuerpo.productos[0] as { id?: unknown; disponible?: unknown; nombre?: unknown; precio?: unknown }) : null;
+  if (soloDisponible && typeof soloDisponible.id === "string" && typeof soloDisponible.disponible === "boolean" && soloDisponible.nombre === undefined && soloDisponible.precio === undefined) {
+    try {
+      if (!(await cambiarDisponibilidad(soloDisponible.id, soloDisponible.disponible))) return fallo(404, "Ese producto ya no existe");
+      return Response.json({ ok: true, productos: await leerProductos() });
+    } catch (e) {
+      logError("al cambiar la disponibilidad", e);
+      return fallo(500, "Algo ha fallado. Vuelve a intentarlo en un momento.");
+    }
   }
   const productos = cuerpo.productos.map((p) => normalizarProducto(p));
   if (productos.some((p) => p === null)) return fallo(400, "Cada producto necesita un nombre y un precio válido");

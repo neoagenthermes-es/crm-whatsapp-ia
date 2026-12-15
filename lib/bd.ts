@@ -597,6 +597,11 @@ export async function guardarProductos(productos: Producto[]): Promise<void> {
   });
 }
 
+/** Cambia solo si hay o no hay, sin tocar el resto del producto. */
+export async function cambiarDisponibilidad(id: string, disponible: boolean): Promise<boolean> {
+  return (await ejecutar("UPDATE productos SET disponible = $2, actualizado_en = $3 WHERE id = $1", [id, disponible, Date.now()])) > 0;
+}
+
 export async function borrarProducto(id: string): Promise<boolean> {
   return (await ejecutar("DELETE FROM productos WHERE id = $1", [id])) > 0;
 }

@@ -101,3 +101,14 @@ describe("leer una foto", () => {
     await expect(leerFotoProductos("data:text/html;base64,AAAA", { modelo: modelo([]) })).rejects.toThrow(/imagen/);
   });
 });
+
+describe("disponibilidad", () => {
+  it("cambia solo si hay o no hay", async () => {
+    const { cambiarDisponibilidad } = await import("./bd");
+    await guardarProductos([tomate]);
+    expect(await cambiarDisponibilidad("t1", false)).toBe(true);
+    expect((await leerProductos()).find((p) => p.id === "t1")).toMatchObject({ nombre: "Tomate pera", precio: 250, disponible: false });
+    expect(await cambiarDisponibilidad("no-existe", true)).toBe(false);
+    await borrarProducto("t1");
+  });
+});
