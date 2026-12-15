@@ -5,6 +5,7 @@ import type { LanguageModel } from "ai";
 import type { EntradaAgente, InfoIntento } from "./agente";
 import { componerInstrucciones, configAgenteDe, modeloEfectivo, type ConfiguracionResuelta } from "./configuracion";
 import type { Perfil } from "./perfil";
+import { conProductos, type Producto } from "./productos";
 import type { Lead, Reserva } from "./tipos";
 
 export interface ParamsEntrada {
@@ -17,11 +18,13 @@ export interface ParamsEntrada {
   idModelo?: string;
   alIntento?: (i: InfoIntento) => void;
   modelo?: LanguageModel;
+  /** Los productos con su precio de hoy: se añaden como tabla a las instrucciones. */
+  productos?: Producto[];
 }
 
 export function entradaParaAgente(p: ParamsEntrada): EntradaAgente {
   return {
-    instrucciones: componerInstrucciones(p.perfil.instrucciones, p.config),
+    instrucciones: conProductos(componerInstrucciones(p.perfil.instrucciones, p.config), p.productos ?? []),
     lead: p.lead,
     reservas: p.reservas,
     ahora: p.ahora ?? new Date(),

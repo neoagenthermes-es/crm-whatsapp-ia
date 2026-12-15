@@ -6,7 +6,7 @@ import type { LanguageModel } from "ai";
 import { ejecutarAgente, type InfoIntento } from "./agente";
 import type { PeticionPrueba, ResultadoPrueba } from "./api-tipos";
 import { aplicaReglaSpam, levantaSilencio, porQueNoContesta } from "./asistente";
-import { leerReservas } from "./bd";
+import { leerProductos, leerReservas } from "./bd";
 import { modeloEfectivo, parametroSeguro, telefonoComercial } from "./configuracion";
 import { configuracionParaProbar } from "./configuracion-servidor";
 import { entradaParaAgente } from "./entrada-agente";
@@ -256,7 +256,7 @@ export async function probarAsistente(
   let salida: Awaited<ReturnType<typeof ejecutarAgente>> | undefined;
   try {
     salida = await ejecutarAgente(
-      entradaParaAgente({ perfil, config, lead, reservas, senal: AbortSignal.any(senales), modelo: deps?.modelo, ahora: deps?.ahora, alIntento }),
+      entradaParaAgente({ perfil, config, lead, reservas, senal: AbortSignal.any(senales), modelo: deps?.modelo, ahora: deps?.ahora, alIntento, productos: await leerProductos() }),
     );
     texto = salida.texto;
   } catch (error) {

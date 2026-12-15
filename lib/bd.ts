@@ -12,6 +12,7 @@ import {
 import { type Conexion, type Consultas, conectar } from "./conexion";
 import { avisarCambio } from "./eventos";
 import { log, recortar } from "./log";
+import { type Producto, type Unidad } from "./productos";
 import { esEjemplo, NOMBRE_ETAPA } from "./negocio";
 import { formatoImporte } from "./regional";
 import { crearSemilla, OPCIONES_POR_DEFECTO } from "./semilla";
@@ -146,9 +147,18 @@ const ESQUEMA = [
   "ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS logos jsonb NOT NULL DEFAULT '{}'",
   "ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS ejemplos_de text",
   "ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS instrucciones jsonb NOT NULL DEFAULT '{}'",
+  // Los productos de la frutería: nombre, unidad, precio en céntimos y si hay hoy.
+  `CREATE TABLE IF NOT EXISTS productos (
+    id text PRIMARY KEY,
+    nombre text NOT NULL,
+    unidad text NOT NULL,
+    precio integer NOT NULL CHECK (precio >= 0),
+    disponible boolean NOT NULL DEFAULT true,
+    actualizado_en bigint NOT NULL
+  )`,
   // Con RLS y sin políticas, la API pública de Supabase no puede leer ni escribir nada: hay
   // teléfonos y conversaciones reales. Solo entra el servidor, con la cadena de conexión.
-  ...["leads", "mensajes", "visitas", "notas", "tareas", "actividad", "proyectos", "mensajes_procesados", "ajustes"].map(
+  ...["leads", "mensajes", "visitas", "notas", "tareas", "actividad", "proyectos", "mensajes_procesados", "ajustes", "productos"].map(
     (tabla) => `ALTER TABLE ${tabla} ENABLE ROW LEVEL SECURITY`,
   ),
 ];
@@ -563,6 +573,37 @@ export async function guardarCopiaInstrucciones(perfilId: string, copia: CopiaIn
     ]);
   }
   avisarCambio("configuracion");
+}
+
+/** Los productos de la tienda, por nombre. */
+export async function leerProductos(): Promise<Producto[]> {
+  const lista = await filas<{ id: string; nombre: string; unidad: Unidad; precio: number; disponible: boolean }>(
+    "SELECT id, nombre, unidad, precio, disponible FROM productos ORDER BY lower(nombre), id",
+  );
+  return lista.map((f) => ({ id: f.id, nombre: f.nombre, unidad: f.unidad, precio: Number(f.precio), disponible: f.disponible }));
+}
+
+/** Guarda (crea o actualiza) estos productos. El resto de la lista no se toca. */
+export async function guardarProductos(productos: Producto[]): Promise<void> {
+  const ts = Date.now();
+  await transaccion(async (c) => {
+    for (const p of productos) {
+      await c.ejecutar(
+        `INSERT INTO productos (id, nombre, unidad, precio, disponible, actualizado_en) VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO UPDATE SET nombre = $2, unidad = $3, precio = $4, disponible = $5, actualizado_en = $6`,
+        [p.id, p.nombre, p.unidad, p.precio, p.disponible, ts],
+      );
+    }
+  });
+}
+
+/** Cambia solo si hay o no hay, sin tocar el resto del producto. */
+export async function cambiarDisponibilidad(id: string, disponible: boolean): Promise<boolean> {
+  return (await ejecutar("UPDATE productos SET disponible = $2, actualizado_en = $3 WHERE id = $1", [id, disponible, Date.now()])) > 0;
+}
+
+export async function borrarProducto(id: string): Promise<boolean> {
+  return (await ejecutar("DELETE FROM productos WHERE id = $1", [id])) > 0;
 }
 
 /** El logo de un perfil como data URL, o null. Va aparte de la configuración: pesa. */
