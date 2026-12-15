@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ExternalLink, Menu, Search, SlidersHorizontal, Sun, Users, Volume2, VolumeX, X } from "lucide-react";
+import { CalendarDays, Apple, ExternalLink, Menu, Search, SlidersHorizontal, Sun, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as EventoTeclado } from "react";
 import { citasDeHoy, teToca, type FilaTeToca } from "@/lib/inicio";
 import { esEjemplo } from "@/lib/negocio";
@@ -26,6 +26,7 @@ import { VistaAgenda } from "./vista-agenda";
 import { VistaConfiguracion } from "./vista-configuracion";
 import { VistaHoy } from "./vista-hoy";
 import { VistaLeads } from "./vista-leads";
+import { VistaPrecios } from "./vista-precios";
 
 // El marco del panel: la barra lateral con las cuatro secciones (una por pregunta del dueño: ¿qué me
 // toca hoy?, ¿dónde está este cliente?, ¿qué citas tengo?, ¿cómo cambio algo?), la URL, el título de
@@ -248,6 +249,7 @@ function MarcoPanel({ bd, conectado, refrescar }: { bd: Bd; conectado: boolean; 
     { id: "hoy", nombre: "Hoy", Icono: Sun },
     { id: "clientes", nombre: frases.seccionClientes, Icono: Users },
     { id: "agenda", nombre: "Agenda", Icono: CalendarDays },
+    { id: "precios", nombre: "Precios", Icono: Apple },
     { id: "configuracion", nombre: "Ajustes", Icono: SlidersHorizontal },
   ];
   const tituloVista = secciones.find((s) => s.id === vista)?.nombre ?? "Hoy";
@@ -563,6 +565,7 @@ function MarcoPanel({ bd, conectado, refrescar }: { bd: Bd; conectado: boolean; 
             {lista && vista === "hoy" && <VistaHoy bd={bd} ahora={momento} filas={filas} llegadas={llegadas} refrescar={refrescar} />}
             {vistaDeLeads}
             {lista && vista === "agenda" && <VistaAgenda bd={bd} ahora={momento} />}
+            {vista === "precios" && <VistaPrecios />}
             {vista === "configuracion" && <VistaConfiguracion bd={bd} refrescar={refrescar} bloque={ubicacion.bloque} />}
           </div>
         </div>

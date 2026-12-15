@@ -46,6 +46,7 @@ vi.mock("./bd", () => ({
     return lead ? structuredClone(lead) : undefined;
   }),
   leerReservas: vi.fn(async () => []),
+  leerProductos: vi.fn(async () => []),
   mensajesDeClientesDesde: vi.fn(async () =>
     [...bd.leads.values()].flatMap((l) => l.mensajes.filter((m) => m.de === "cliente").map((m) => ({ telefono: l.telefono, texto: m.texto, ts: m.ts }))),
   ),
